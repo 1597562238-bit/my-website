@@ -1,0 +1,1245 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>聚一施工 - V13.10 排名优化版</title>
+<style>
+    /* =========================================
+       1. 全局基础样式
+       ========================================= */
+    body { 
+        -webkit-user-select: none; 
+        user-select: none; 
+        -webkit-touch-callout: none; 
+        font-family: sans-serif; 
+        margin: 0; 
+        padding: 10px 10px 70px 10px; 
+        background: #f0f2f5; 
+        color: #333; 
+        font-size: 14px;
+        touch-action: pan-y; 
+    }
+
+    /* 电脑端适配：允许输入框文字选择和编辑 */
+    input, textarea { 
+        -webkit-user-select: text !important; 
+        user-select: text !important; 
+        cursor: auto;
+    }
+
+    .card { background: #fff; padding: 12px; border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-bottom: 12px;
+    }
+    
+    .header-row { margin-bottom: 5px; } 
+    .date-bar { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; }
+    
+    input, select { padding: 10px; border: 1px solid #ccc; border-radius: 6px; background: #fff; font-size: 15px; width: 100%; box-sizing: border-box; }
+    input[type="date"], input[type="month"] { -webkit-appearance: none; }
+    
+    textarea { width: 100%; height: 100px; padding: 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; resize: none; display: block; box-sizing: border-box; margin-bottom: 10px; }
+    
+    .btn { width: 100%; padding: 12px; background: #007bff; color: #fff; border: none; border-radius: 6px; font-weight: bold; font-size: 16px; display: block; margin-top: 10px; }
+    .btn:active { opacity: 0.8; }
+    .btn-sm { padding: 5px 10px; font-size: 12px; border: none; border-radius: 4px; color: white; cursor: pointer; display: inline-block; }
+    
+    .btn-danger { background: #dc3545; }
+    .btn-primary { background: #007bff; }
+    .btn-success { background: #28a745; }
+    .btn-outline { background: #fff; border: 1px solid #ccc; color: #333; }
+    .btn-text { background: transparent; color: #007bff; padding: 0 10px; border: none; cursor: pointer; }
+
+    /* 底部导航 */
+    .tabs { position: fixed; bottom: 0; left: 0; width: 100%; background: #fff; display: flex; border-top: 1px solid #eee; padding-bottom: constant(safe-area-inset-bottom); padding-bottom: env(safe-area-inset-bottom); z-index: 999; }
+    .tab { flex: 1; text-align: center; padding: 8px 0; cursor: pointer; font-size: 11px; color: #999; display: flex; flex-direction: column; justify-content: center; }
+    .tab.active { color: #007bff; font-weight: bold; }
+    .tab-icon { font-size: 18px; margin-bottom: 2px; display: block; }
+    .tab-content { display: none; } 
+    .tab-content.active { display: block; }
+
+    .table-wrap { overflow-x: auto; border: 1px solid #eee; border-radius: 6px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    /* 优化表格内边距，防止手机上挤压 */
+    th { background: #f8f9fa; padding: 6px 4px; text-align: center; white-space: nowrap; font-weight: 600; color: #555; }
+    td { padding: 6px 4px; text-align: center; border-bottom: 1px solid #eee; white-space: nowrap; }
+    tfoot { background: #fffbe6; font-weight: bold; border-top: 2px solid #ddd; }
+    
+    input.mini { width: 100%; text-align: center; padding: 4px 0; border: 1px solid #ccc; border-radius: 4px; font-size: 13px; }
+    input.tbl-edit { width: 100%; border: none; text-align: center; background: transparent; font-size: 14px; }
+    input.tbl-edit:focus { background: #fff; outline: 1px solid #007bff; }
+
+    /* 日历 & 统计 */
+    .date-scroll-wrapper { display: flex; align-items: center; justify-content: space-between; overflow: hidden; }
+    #recordedDatesBox { display: flex; overflow-x: auto; padding: 5px 0; gap: 8px; min-height: 30px; flex: 1; margin-right: 10px; }
+    .rec-date { padding: 5px 12px; background: #fff0f0; color: #dc3545; border-radius: 15px; font-size: 12px; flex-shrink: 0; border: 1px solid #ffcccc; display: flex; align-items: center; transition: all 0.2s; }
+    .rec-date.active { background: #dc3545; color: white; border-color: #dc3545; transform: scale(1.05); }
+    #dateSummaryFixed { font-size: 12px; color: #666; background: #f0f0f0; padding: 5px 8px; border-radius: 6px; white-space: nowrap; font-weight: bold; }
+
+    #quickPreviewBox { display: none; margin-top: 5px; background: #e6f7ff; border: 1px solid #b3d7ff; border-radius: 6px; padding: 10px; }
+    .preview-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-weight: bold; color: #0050b3; font-size: 14px; }
+    .day-total-bar { background: #fff; border-top: 1px solid #eee; padding: 8px; margin-top: -1px; text-align: center; font-size: 13px; color: #555; font-weight: bold; border-radius: 0 0 6px 6px; }
+    
+    .stat-card { display: flex; justify-content: space-around; background: #fffbe6; padding: 10px; border: 1px solid #ffe58f; border-radius: 6px; margin-bottom: 10px; text-align: center; }
+    .stat-item strong { display: block; font-size: 16px; color: #d48806; margin-top: 2px; }
+    
+    .profit-card { border-left: 4px solid #28a745; margin-bottom: 15px; }
+    .profit-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; border-bottom: 1px solid #eee; padding-bottom: 8px; }
+    .profit-row { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 5px; }
+    .profit-val { font-weight: bold; }
+    .profit-win { color: #28a745; }
+    .profit-loss { color: #dc3545; }
+    .profit-total-card { background: linear-gradient(135deg, #28a745 0%, #20c997 100%); color: white; padding: 15px; border-radius: 8px; margin-bottom: 15px; text-align: center; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+    .profit-total-title { font-size: 14px; opacity: 0.9; margin-bottom: 5px; }
+    .profit-total-num { font-size: 28px; font-weight: bold; margin-bottom: 10px; }
+    .profit-sub-row { display: flex; justify-content: space-around; border-top: 1px solid rgba(255,255,255,0.3); padding-top: 10px; }
+    .profit-sub-item span { display: block; font-size: 12px; opacity: 0.9; }
+    .profit-sub-item b { display: block; font-size: 16px; }
+    
+    .mat-summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-bottom: 10px; }
+    .mat-item { background: #f8f9fa; padding: 8px; text-align: center; border-radius: 4px; border: 1px solid #eee; }
+    .mat-item b { display: block; font-size: 14px; margin-bottom: 2px; }
+
+    #backupModal { display: none; margin-top: 10px; border-top: 1px dashed #ccc; padding-top: 10px; }
+
+    /* =========================================
+       2. 租赁模块专属样式
+       ========================================= */
+    .lease-filter-box { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; }
+    
+    #custSummaryBox { display: none; background: #fffbe6; border: 1px solid #ffe58f; padding: 10px; border-radius: 6px; margin-bottom: 15px; font-size: 13px; }
+    .summary-tag { display: inline-block; margin-right: 8px; margin-bottom: 5px; background: #fff; padding: 3px 8px; border-radius: 4px; border: 1px solid #eedcba; color: #d48806; font-weight: bold; }
+
+    #addLeaseBox { display: none; background: #f8f9fa; border: 1px solid #eee; padding: 10px; border-radius: 6px; margin-bottom: 15px; }
+
+    .lease-card-v5 { background: #fff; border: 1px solid #eee; border-radius: 8px; padding: 12px; margin-bottom: 10px; position: relative; overflow: hidden; transition: transform 0.3s; touch-action: pan-y; }
+    .lease-card-v5-wrap { position: relative; overflow: hidden; }
+    .lease-card-v5:active { background-color: #f5f5f5; }
+    .lease-delete-btn { position: absolute; top: 0; right: -100px; width: 80px; height: 100%; background: #dc3545; color: white; border: none; display: flex; align-items: center; justify-content: center; font-size: 16px; cursor: pointer; transition: right 0.3s; z-index: 10; }
+    .lease-delete-btn.active { right: 0; }
+    .lc5-content { position: relative; z-index: 11; transition: transform 0.3s; background: inherit; }
+
+    .lc5-header { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 15px; font-weight: bold; color: #333; }
+    .lc5-date { font-size: 12px; color: #999; font-weight: normal; }
+    .lc5-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; font-size: 13px; color: #555; }
+    
+    .txt-rent-red { color: #dc3545; font-weight: bold; font-size: 16px; }
+    .txt-pending-gray { color: #888; font-size: 12px; background:#f0f0f0; padding:2px 6px; border-radius:4px; }
+
+    .detail-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 10000; justify-content: center; align-items: flex-end; }
+    .detail-box { background: white; width: 100%; max-height: 85%; border-radius: 15px 15px 0 0; padding: 20px; box-sizing: border-box; overflow-y: auto; display: flex; flex-direction: column; }
+    
+    .history-list { background: #f9f9f9; padding: 10px; border-radius: 8px; margin-bottom: 15px; max-height: 250px; overflow-y: auto; }
+    .hist-item { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px dashed #ddd; font-size: 13px; color: #555; }
+    
+    .bill-preview { position: fixed; top:0; left:0; width:100%; height:100%; background:white; z-index:10000; overflow-y:auto; display:none; padding:20px; box-sizing:border-box; }
+    .bill-header-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid #eee; padding-bottom: 10px; }
+    .bill-title { font-size: 20px; font-weight: bold; margin: 0; }
+    
+    @media print {
+        .no-print { display: none !important; }
+        .bill-preview { position: absolute; z-index: 99999; }
+        body * { visibility: hidden; }
+        #billPreview, #billPreview * { visibility: visible; }
+        #billPreview { position: absolute; left: 0; top: 0; width: 100%; height: auto; }
+    }
+</style>
+</head>
+<body>
+
+<div id="main-app" style="display:none;"> <div id="tab0" class="tab-content active">
+        <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <h3 style="margin:0; font-size:16px;">✍️ 考勤录入</h3>
+                <button class="btn-text" onclick="toggleBackup()">📂 数据备份</button>
+            </div>
+            <div id="backupModal">
+              <p style="font-size:12px; color:#666;">复制乱码保存，或粘贴乱码恢复。</p>
+                <textarea id="backupArea" style="height:60px; font-family:monospace;" placeholder="在此粘贴..."></textarea>
+                <div style="display:flex; gap:10px;">
+                    <button class="btn-sm btn-primary" style="flex:1" onclick="doExport()">📤 导出</button>
+                    <button class="btn-sm btn-danger" style="flex:1" onclick="doImport()">📥 恢复</button>
+                </div>
+            </div>
+    
+        <div class="header-row">
+            <div class="date-bar">
+                <input type="date" id="datePicker" onchange="onDateChange()">
+                <button class="btn-sm btn-outline" style="height:40px;" onclick="setToday()">今天</button>
+            </div>
+            <div class="date-scroll-wrapper">
+                <div id="recordedDatesBox"></div>
+                <div id="dateSummaryFixed">共 0 天</div>
+            </div>
+       
+             <div id="quickPreviewBox">
+          <div class="preview-header">
+                    <span id="previewTitle">📅 当日明细</span>
+                    <button class="btn-sm btn-outline" onclick="closePreview()">收起</button>
+                 </div>
+ <div class="table-wrap" style="background:#fff">
+                    <table><thead><tr><th width="30%">姓名</th><th width="30%">项目</th><th width="20%">工时</th><th width="20%">操作</th></tr></thead><tbody id="previewBody"></tbody></table>
+                </div>
+                <div id="previewFooter" class="day-total-bar"></div>
+                 <div style="margin-top:8px; display:flex; justify-content:space-between;">
+     <button class="btn-sm btn-primary" onclick="addManualRow()">＋ 手工添加</button>
+                    <button class="btn-sm btn-danger" onclick="delCurrentDay()">删当天</button>
+                </div>
+            </div>
+        </div>
+        <textarea id="pasteArea" placeholder="支持：&#10;1. 肖平 4小时 (记0.5工)&#10;2. (雷波2个工), 杨小波 &#10;   6人 广州南站 (自动归入)"></textarea>
+        <button class="btn" onclick="safeAddRecord()">⚡ 智能识别并录入</button>
+    </div>
+</div>
+
+    <div id="tab1" class="tab-content">
+        <div class="card">
+            <div style="display:flex; align-items:center; gap:10px; margin-bottom:10px; background:#f9f9f9; padding:8px; border-radius:6px;">
+                <span>📅 查月份:</span>
+                <input type="month" id="salaryMonthFilter" onchange="renderSalary()">
+                <button class="btn-sm btn-outline" onclick="clearSalaryFilter()">全部</button>
+            </div>
+            <div class="table-wrap">
+ <table>
+                    <thead>
+                        <tr>
+                            <th style="text-align:left;padding-left:10px; width:22%;">姓名</th>
+                            <th style="width:15%;">总工</th>
+                            <th style="width:12%;">日薪</th>
+                            <th style="width:17%;">总应发</th>
+                            <th style="width:17%;">总已付</th>
+                            <th style="width:17%;">总欠付</th>
+                        </tr>
+                    </thead>
+         <tbody id="salaryBody"></tbody>
+                    <tfoot id="salaryFoot"></tfoot>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <div id="tab2" class="tab-content">
+        <div class="card">
+  <select id="queryType" onchange="renderQuery()" style="margin-bottom:10px;">
+                <option value="worker_month">👷 按工人查月详单</option>
+                <option value="month">🗓️ 按月份查询</option>
+            </select>
+            <div id="queryInputs">
+                <input type="month" id="queryMonthInput" style="display:none; margin-bottom:10px;">
+                <div id="queryWorkerBox" style="display:flex; gap:10px;">
+                    <select id="queryWorkerSelect" style="flex:1; font-size:13px;"></select>
+                    <input type="month" id="queryWorkerMonth" style="width:120px;">
+                </div>
+            </div>
+            <button class="btn" style="margin-top:10px;" onclick="renderQuery()">🔍 查询</button>
+            <div id="queryResult" style="margin-top:15px;"></div>
+        </div>
+    </div>
+    
+ <div id="tab3" class="tab-content">
+        <div class="card table-wrap">
+            <h3 style="margin:5px 0 10px; font-size:16px">📊 项目成本表</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th style="text-align:left">项目名</th><th>总工时</th><th>人工费</th><th>运费</th><th>合计</th><th>操作</th>
+                    </tr>
+          </thead>
+                <tbody id="projectBody"></tbody>
+                <tfoot id="projectFoot"></tfoot>
+            </table>
+        </div>
+        <div id="materialEditor" class="card" style="display:none; border:2px solid #007bff; margin-top:10px;">
+            <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
+                <b style="color:#007bff; font-size:16px;" id="editProjectName">项目名</b>
+                <button class="btn-sm btn-outline" onclick="closeMatEditor()">关闭</button>
+            </div>
+            <div class="mat-summary" id="matSummary"></div>
+            <div style="background:#f0f7ff; padding:10px; border-radius:6px; margin-bottom:10px;">
+                <div style="font-weight:bold; margin-bottom:5px; font-size:12px;">➕ 添加流水</div>
+                <div style="display:flex; gap:5px; flex-wrap:wrap; margin-bottom: 8px;">
+                    <input type="text" id="logDriver" placeholder="司机/材料商" style="flex:1;">
+                    <input type="date" id="logDate" style="width:105px;">
+                </div>
+                <div style="display:flex; gap:5px; flex-wrap:wrap;">
+                    <select id="logType" style="flex:1;" onchange="checkLogType()">
+                        <option value="运费">运费</option>
+                        <option value="钢管">钢管</option>
+                        <option value="十字扣">十字扣</option>
+                       <option value="活动扣">活动扣</option>
+                        <option value="直扣">直扣</option>
+                        <option value="铁网">铁网</option>
+                    </select>
+              <select id="logAction" style="width:50px;">
+                        <option value="out">出</option>
+                        <option value="in">回</option>
+                        <option value="cost" style="display:none;">费</option> </select>
+             <input type="number" id="logAmount" placeholder="数量/金额" style="width:100px;">
+                    <button class="btn-sm btn-primary" onclick="addMatLog()">添加</button>
+                </div>
+            </div>
+            <div style="max-height:250px; overflow-y:auto;">
+                <table class="log-table">
+                    <thead>
+                        <tr><th>日期</th><th>类别</th><th>动作</th><th>数量/金额</th><th>司机/材料商</th><th>删</th></tr>
+                    </thead>
+ <tbody id="logListBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <div id="tab4" class="tab-content">
+        <div class="card">
+            <h3 style="margin:5px 0 15px; font-size:16px">📈 利润分析</h3>
+            <div id="profitTotalCard" class="profit-total-card"></div>
+            <div id="profitList"></div>
+        </div>
+        <div id="incomeEditor" class="card" style="display:none; border:2px solid #28a745; margin-top:10px;">
+            <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
+                <b style="color:#28a745; font-size:16px;" id="incProjName">项目名</b>
+                <button class="btn-sm btn-outline" onclick="closeIncEditor()">关闭</button>
+            </div>
+            <div style="background:#e6ffed; padding:10px; border-radius:6px; margin-bottom:10px;">
+                <div style="font-weight:bold; margin-bottom:5px; font-size:12px;">➕ 添加收入项</div>
+                <div style="display:flex; gap:5px; flex-wrap:wrap;">
+                    <select id="incType" style="width:100px;">
+                        <option value="双排脚手架">双排脚手架</option>
+                        <option value="满堂架">满堂架</option>
+                        <option value="钢管租金">钢管租金</option>
+                      <option value="损耗">损耗</option>
+                        <option value="其他">其他</option>
+                    </select>
+                    <input type="number" id="incQty" placeholder="数量" style="width:60px;">
+            <input type="number" id="incPrice" placeholder="单价" style="width:60px;">
+                    <button class="btn-sm btn-success" onclick="addIncome()">添加</button>
+                </div>
+            </div>
+            <div class="table-wrap">
+                <table>
+                <thead>
+                        <tr><th>项目</th><th>数量</th><th>单价</th><th>金额</th><th>删</th></tr>
+                    </thead>
+                    <tbody id="incomeListBody"></tbody>
+                </table>
+         </div>
+        </div>
+    </div>
+
+    <div id="tab5" class="tab-content">
+        <div class="card" style="min-height:400px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+                <h3 style="margin:0; font-size:16px; color: #28a745;">🔄 租赁管理</h3>
+                <button class="btn-sm btn-primary" onclick="renderBillPreview()">🖨️ 对账单</button>
+            </div>
+
+            <div class="lease-filter-box">
+                <select id="leaseFilterCust" onchange="renderLeases()" style="flex:2;">
+                    <option value="">选择客户...</option>
+                </select>
+                <button class="btn-sm btn-primary" style="flex:1; height:38px; margin:0;" onclick="toggleAddLease()">＋ 记一笔</button>
+            </div>
+
+            <div id="custSummaryBox">
+                <div style="font-weight:bold; margin-bottom:5px; color:#d48806;">📊 该客户总待还（分类汇总）：</div>
+                <div id="custSummaryContent">请选择客户查看...</div>
+            </div>
+
+            <div id="addLeaseBox">
+                <div style="font-weight:bold; margin-bottom:8px; color:#007bff;">✏️ 记一笔租出</div>
+                <div style="margin-bottom:8px;">
+                    <input type="text" id="leaseCustomer" list="customerList" placeholder="客户名称" style="width:100%;">
+                    <datalist id="customerList"></datalist>
+                </div>
+                <div style="display:flex; gap:5px; margin-bottom:8px;">
+                    <input type="date" id="leaseDate" style="flex:1">
+                    <select id="leaseCat" style="flex:1" onchange="updateLeaseSpec()"><option value="钢管">钢管</option><option value="扣件">扣件</option><option value="铁网">铁网</option><option value="其他">手动...</option></select>
+                </div>
+                <div style="display:flex; gap:5px; margin-bottom:8px;">
+                    <select id="leaseSpec" style="width:100%"><option value="6米">6米</option><option value="5米">5米</option><option value="4米">4米</option><option value="3米">3米</option><option value="2米">2米</option><option value="1米">1米</option></select>
+                    <input type="text" id="leaseSpecManual" placeholder="规格" style="display:none; width:100%;">
+                </div>
+                <div style="display:flex; gap:5px;">
+                    <input type="number" id="leaseQty" placeholder="数量" style="flex:1">
+                    <input type="number" id="leasePrice" placeholder="单价" style="width:80px;">
+                    <button class="btn-sm btn-primary" style="margin:0" onclick="addLeaseRecord()">确认</button>
+                </div>
+            </div>
+
+            <div id="leaseList"></div>
+        </div>
+    </div>
+
+    <div class="tabs">
+        <div class="tab active" onclick="switchTab(0)"><span class="tab-icon">✍️</span>录入</div>
+        <div class="tab" onclick="switchTab(1)"><span class="tab-icon">💰</span>工资</div>
+        <div class="tab" onclick="switchTab(2)"><span class="tab-icon">📅</span>记录</div>
+        <div class="tab" onclick="switchTab(3)"><span class="tab-icon">🏗️</span>成本</div>
+        <div class="tab" onclick="switchTab(4)"><span class="tab-icon">📈</span>利润</div>
+      <div class="tab" onclick="switchTab(5)"><span class="tab-icon">🔄</span>租赁</div>
+    </div>
+</div>
+
+<div id="detailOverlay" class="detail-overlay">
+    <div class="detail-box">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+            <div style="font-size:16px; font-weight:bold;">📦 <span id="dtlTitle">详情</span></div>
+            <span style="font-size:20px; color:#999; cursor:pointer;" onclick="closeDetailModal()">×</span>
+        </div>
+
+        <div style="background:#fffbe6; padding:15px; border-radius:8px; margin-bottom:20px; text-align:center; border:1px solid #ffe58f;">
+            <div style="font-size:12px; color:#888;">本单剩余待还（不含其他单）</div>
+            <div style="font-size:28px; font-weight:bold; color:#d48806;" id="dtlPending">0</div>
+        </div>
+
+        <div style="font-weight:bold; margin-bottom:5px; font-size:14px;">📥 录入退货</div>
+        <div style="display:flex; gap:10px; margin-bottom:20px; background:#f5f5f5; padding:10px; border-radius:6px;">
+            <input type="date" id="newRetDate" style="flex:1; margin:0;">
+            <input type="number" id="newRetQty" placeholder="数量" style="flex:1; margin:0;">
+            <button class="btn-sm btn-success" style="width:70px; margin:0;" onclick="submitReturn()">确认</button>
+        </div>
+
+        <div style="font-weight:bold; margin-bottom:5px; font-size:14px;">📝 本单退货记录</div>
+        <div class="history-list" id="returnHistoryList"></div>
+    </div>
+</div>
+
+<div id="billPreview" class="bill-preview">
+    <div class="bill-header-row no-print">
+        <div style="font-size:18px; font-weight:bold;">对账单预览</div>
+        <div style="display:flex; gap:10px;">
+            <button class="btn-sm btn-primary" onclick="window.print()">📄 导出PDF/打印</button>
+            <button class="btn-sm btn-danger" onclick="closeBill()">关闭</button>
+        </div>
+    </div>
+    
+    <div class="bill-title" id="billTitle">租赁对账单</div>
+    <div style="margin-bottom:10px;" id="billMeta"></div>
+    
+    <div class="table-wrap">
+        <table style="width:100%; border:1px solid #000; font-size:12px;">
+            <thead>
+                <tr style="background:#eee;">
+                    <th style="border:1px solid #000; width:15%;">日期</th>
+                    <th style="border:1px solid #000; width:10%;">操作</th>
+                    <th style="border:1px solid #000; width:20%;">规格</th>
+                    <th style="border:1px solid #000; width:10%;">数量</th>
+                    <th style="border:1px solid #000; width:10%;">单价</th>
+                    <th style="border:1px solid #000; width:15%;">天数</th>
+                    <th style="border:1px solid #000; width:20%;">金额</th>
+                </tr>
+            </thead>
+            <tbody id="billBody"></tbody>
+        </table>
+    </div>
+    <div style="margin-top:20px; text-align:right; font-weight:bold; font-size:16px;" id="billTotal"></div>
+    <div style="margin-top:30px;"><h4>📋 待退回物资汇总</h4><div class="table-wrap"><table style="width:100%; border:1px solid #000;"><thead><tr style="background:#eee;"><th style="border:1px solid #000;">物资名称</th><th style="border:1px solid #000;">待退数量</th></tr></thead><tbody id="billStockBody"></tbody></table></div></div>
+</div>
+
+<script>
+    document.addEventListener('contextmenu', function(e) { 
+        if(e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') { return; }
+        e.preventDefault(); 
+    });
+    
+    var db = { records: [], settings: {}, projectMeta: {}, leases: [] };
+    var activeDateKey = null; 
+    var currentLeaseItem = null; // 当前查看的租出单
+    const MATERIALS = ['钢管','十字扣','活动扣','直扣','铁网'];
+    
+    const monthFormatter = new Intl.DateTimeFormat('zh-CN', { year: 'numeric', month: 'long' });
+
+    window.onload = function() {
+ document.getElementById('main-app').style.display = 'block'; // 直接进入
+        try {
+            var saved = localStorage.getItem('juyi_v12_final');
+            if (saved) { db = JSON.parse(saved); migrateData(); }
+            
+            var now = new Date();
+            var mStr = now.getFullYear() + "-" + (now.getMonth()<9?"0":"") + (now.getMonth()+1);
+            setToday();
+            
+            document.getElementById('queryMonthInput').value = mStr;
+            document.getElementById('queryWorkerMonth').value = mStr;
+            document.getElementById('logDate').valueAsDate = now;
+            document.getElementById('leaseDate').valueAsDate = now;
+            document.getElementById('newRetDate').valueAsDate = now;
+            
+            refreshAll();
+            initLeaseSwipe();
+        } catch (e) { 
+            alert("数据加载失败: " + e);
+            refreshAll(); 
+        }
+    };
+
+    function unlockApp() {} 
+    function migrateData() { 
+        for(var p in db.projectMeta) { 
+        if(!db.projectMeta[p].logs) db.projectMeta[p].logs = [];
+        if(!db.projectMeta[p].incomes) db.projectMeta[p].incomes = []; 
+        } 
+        if(!db.leases) db.leases = [];
+        for(var n in db.settings) {
+            if(!db.settings[n].monthlyPaid) {
+                db.settings[n].monthlyPaid = {};
+            }
+        }
+    }
+    function save() { localStorage.setItem('juyi_v12_final', JSON.stringify(db)); }
+
+    function setToday() { 
+        var dateInput = document.getElementById('datePicker');
+        dateInput.valueAsDate = new Date(); 
+        onDateChange(); 
+    }
+    
+    function onDateChange() { 
+        var d = document.getElementById('datePicker').value;
+        activeDateKey = null; 
+        renderRecordedDates(); 
+        clickRecDate(d);
+    }
+    
+    function renderRecordedDates() { 
+        var box = document.getElementById('recordedDatesBox');
+        box.innerHTML = ""; 
+        var curDate = document.getElementById('datePicker').value;
+        var ym = curDate.substring(0, 7); 
+        var dateMap = {};
+        for(var i=0; i<db.records.length; i++) { 
+            if(db.records[i].date.startsWith(ym)) dateMap[db.records[i].date] = true;
+        } 
+        var dates = Object.keys(dateMap).sort();
+        document.getElementById('dateSummaryFixed').innerText = "共 " + dates.length + " 天"; 
+        if(dates.length === 0) return;
+        dates.forEach(function(d) { 
+            var span = document.createElement("span"); 
+            span.className = "rec-date"; 
+            if(d === activeDateKey) span.className += " active"; 
+            span.innerText = d.substring(8) + "日"; 
+            span.onclick = function() { clickRecDate(d); }; 
+            box.appendChild(span); 
+        });
+    }
+
+    function refreshAll() { 
+        cleanGhostProjects();
+        cleanGhostWorkers();
+        renderSalary(); 
+        popWorkers(); 
+        renderProjects(); 
+        renderProfits(); 
+        updateCustomerList(); 
+        renderLeases(); 
+        renderRecordedDates();
+    }
+    
+    function cleanGhostWorkers(targetName = null) {
+        const activeWorkers = {};
+        db.records.forEach(r => { 
+            if (r.days > 0.01) activeWorkers[r.name] = true; 
+        });
+        
+        const namesToProcess = targetName ? [targetName] : Object.keys(db.settings);
+
+        namesToProcess.forEach(name => {
+            if (!db.settings[name]) return;
+            const s = db.settings[name];
+            const hasActiveRecord = activeWorkers[name];
+            const hasMonthlyPaid = Object.values(s.monthlyPaid || {}).some(amount => amount > 0);
+            const hasPaid = (s.paid || 0) > 0 || hasMonthlyPaid;
+            if (!hasActiveRecord && !hasPaid) {
+                delete db.settings[name];
+            }
+        });
+        save();
+    }
+
+    function safeAddRecord() {
+        try {
+            var text = document.getElementById('pasteArea').value;
+            var defaultDate = document.getElementById('datePicker').value; 
+            
+            if(!text.trim()) return alert("请粘贴内容");
+            if(!defaultDate) return alert("请先选择或设置一个日期");
+
+            var lines = text.split('\n'); var count = 0;
+            var lastProj = "未分类";
+            var currentYear = new Date().getFullYear(); var nameBuffer = [];
+            function saveOne(n, h, d, p, specificDays) { if(!n || n.length===0) return;
+            if(!isNaN(n)) return; var days = 1;
+            if(specificDays) days = parseFloat(specificDays.toFixed(3)); else if(h !== null) days = parseFloat((h/8).toFixed(3));
+            db.records.push({ id: Date.now() + Math.random(), date: d, name: n, project: p, days: days });
+            if(!db.settings[n]) db.settings[n] = { wage: 420, paid: 0, monthlyPaid: {} };
+            if(!db.projectMeta[p]) db.projectMeta[p] = { logs:[], incomes:[] }; 
+            count++;
+            }
+            for(var i=0; i<lines.length; i++) { var str = lines[i].replace(/[，、]/g, ',').trim();
+            if(!str) continue; var dateMatch = str.match(/^(\d{1,2})[月\.\/-](\d{1,2})[号日]?/); var rDate = defaultDate; if(dateMatch) { var mm = dateMatch[1].length < 2 ?
+            "0"+dateMatch[1] : dateMatch[1]; var dd = dateMatch[2].length < 2 ? "0"+dateMatch[2] : dateMatch[2];
+            rDate = currentYear + "-" + mm + "-" + dd; str = str.replace(dateMatch[0], '').trim(); } var hours = null;
+            var hMatch = str.match(/(\d+(?:\.\d+)?)\s*小时/); if(hMatch) { hours = parseFloat(hMatch[1]); str = str.replace(hMatch[0], '').trim(); } var proj = null;
+            var endMatch = str.match(/(\d+)\s*人\s+(.+)$/); var endMatchOld = str.match(/\s+([^\s\d,]+)\s*(\d+)?人?$/); if(endMatch) { proj = endMatch[2].trim(); str = str.replace(endMatch[0], '');
+            } else if(endMatchOld) { proj = endMatchOld[1].trim(); str = str.replace(endMatchOld[1], '').replace((endMatchOld[2]||'')+'人', ''); } if(proj) { lastProj = proj;
+            for(var k=0; k<nameBuffer.length; k++) { saveOne(nameBuffer[k].name, null, nameBuffer[k].date, proj, nameBuffer[k].days); } nameBuffer = []; processLineNames(str, hours, rDate, proj);
+            } else { if(nameBuffer.length === 0 && lastProj !== "未分类") { processLineNames(str, hours, rDate, lastProj);
+            } else { cacheLineNames(str, hours, rDate); } } }
+            for(var k=0; k<nameBuffer.length; k++) { saveOne(nameBuffer[k].name, null, nameBuffer[k].date, lastProj, nameBuffer[k].days);
+            }
+            function processLineNames(lineStr, h, d, p) { var hasSpecial = false;
+            lineStr = lineStr.replace(/(\d+)\s*大工/g, function(m, n) { for(var x=0; x<parseInt(n); x++) saveOne("外援大工"+(x+1), h, d, p); hasSpecial=true; return ""; });
+            lineStr = lineStr.replace(/(\d+)\s*小工/g, function(m, n) { for(var x=0; x<parseInt(n); x++) saveOne("外援小工"+(x+1), h, d, p); hasSpecial=true; return ""; });
+            if(hasSpecial) lineStr = lineStr.replace(/外援\s*\d+\s*人/g, ""); var names = lineStr.split(/[, ]+/); for(var j=0; j<names.length; j++) { var n = names[j].trim();
+            if(!n) continue; if(n.match(/\d+人/)) continue; var info = parseNameInfo(n, h); saveOne(info.name, null, d, p, info.days);
+            } }
+            function cacheLineNames(lineStr, h, d) { var names = lineStr.split(/[, ]+/);
+            for(var j=0; j<names.length; j++) { var n = names[j].trim(); if(!n) continue; if(n.match(/\d+人/)) continue; var info = parseNameInfo(n, h);
+            nameBuffer.push({ name:info.name, days:info.days, date:d }); } }
+            function parseNameInfo(raw, defaultH) { var clean = raw.replace(/[（\(\)）]/g, '');
+            var days = 1; var name = clean; var workMatch = clean.match(/(\D+)(\d+(?:\.\d+)?)个?工/); var squadMatch = clean.match(/^([^\d\s]+)\s*(\d+)人$/);
+            if(workMatch) { name = workMatch[1]; days = parseFloat(workMatch[2]); } else if(squadMatch) { name = squadMatch[1]; var pp = parseFloat(squadMatch[2]);
+            var hh = defaultH || 8; days = (pp * hh) / 8;
+            } else { if(defaultH !== null) days = parseFloat((defaultH/8).toFixed(3)); } return {name:name, days:days};
+            }
+            if(count > 0) { save(); document.getElementById('pasteArea').value = "";
+            refreshAll(); 
+            alert("录入 " + count + " 条"); 
+            clickRecDate(defaultDate);
+            } else { alert("未识别到内容");
+            }
+        } catch(e) { alert("录入错误: " + e);
+        }
+    }
+
+    function clickRecDate(date) { 
+        var box = document.getElementById('quickPreviewBox');
+        if (activeDateKey === date && box.style.display === "block") { closePreview(); return;
+        } 
+        activeDateKey = date; 
+        document.getElementById('datePicker').value = date;
+        renderRecordedDates();
+        
+        box.style.display = "block"; 
+        
+        var tbody = document.getElementById('previewBody'); tbody.innerHTML = "";
+        var list = db.records.filter(function(r) { return r.date === date; });
+        document.getElementById('previewTitle').innerText = "📅 " + date.substring(5) + " 明细 (共" + list.length + "人)";
+        if(list.length === 0) { 
+            var tr = document.createElement("tr");
+            tr.innerHTML = "<td colspan='4' style='color:#999'>无记录</td>"; 
+            tbody.appendChild(tr);
+            updatePreviewFooter(list);
+        } else { 
+            list.forEach(function(r) { 
+                var tr = document.createElement("tr"); 
+                var tdName = document.createElement("td"); 
+                var inpName = document.createElement("input"); 
+                const oldName = r.name;
+                inpName.className = "tbl-edit"; 
+                inpName.value = r.name; 
+                inpName.onchange = function() { 
+                    r.name = this.value; 
+                    if(!db.settings[r.name]) db.settings[r.name]={wage:420,paid:0,monthlyPaid:{}}; 
+                    save(); 
+                    if (oldName !== r.name) {
+                        cleanGhostWorkers(oldName);
+                    }
+                    popWorkers(); 
+                    renderSalary(); 
+                }; 
+                tdName.appendChild(inpName); 
+
+                var tdProj = document.createElement("td"); 
+                var inpProj = document.createElement("input"); 
+                inpProj.className = "tbl-edit"; 
+                inpProj.value = r.project; 
+                inpProj.onchange = function() { r.project = this.value; if(!db.projectMeta[r.project]) db.projectMeta[r.project]={logs:[],incomes:[]};
+                save(); renderProjects();
+                renderProfits(); }; 
+                
+                tdProj.appendChild(inpProj); 
+                var tdDay = document.createElement("td"); 
+                var inpDay = document.createElement("input"); 
+                inpDay.className = "tbl-edit"; 
+                inpDay.type = "number";
+                inpDay.value = r.days;
+                inpDay.onchange = function() { 
+                    r.days = parseFloat(this.value)||0;
+                    save(); 
+                    updatePreviewFooter(list); 
+                    renderProjects(); 
+                    renderProfits(); 
+                }; 
+                
+                tdDay.appendChild(inpDay); 
+                var tdAct = document.createElement("td"); 
+                var btn = document.createElement("button");
+                btn.className = "btn-sm btn-danger";
+                btn.innerText = "×"; 
+                btn.onclick = function() { if(confirm("删除?")) { db.records = db.records.filter(function(x) { return x.id !== r.id; });
+                save(); refreshAll();
+                clickRecDate(date); } }; 
+                tdAct.appendChild(btn); 
+                tr.appendChild(tdName); tr.appendChild(tdProj); tr.appendChild(tdDay); tr.appendChild(tdAct); 
+                tbody.appendChild(tr); 
+            });
+            updatePreviewFooter(list);
+        }
+    }
+    
+    function updatePreviewFooter(list) {
+        var dayTotalDays = 0;
+        var dayTotalMoney = 0;
+        list.forEach(function(r) { 
+            dayTotalDays += r.days; 
+            var wage = (db.settings[r.name] && db.settings[r.name].wage) || 420; 
+            dayTotalMoney += r.days * wage; 
+        });
+        document.getElementById('previewFooter').innerHTML = "当日合计: <b>" + dayTotalDays.toFixed(2) + "工</b> / 人工费约 <b style='color:#d48806'>¥" + Math.round(dayTotalMoney) + "</b>";
+    }
+
+    function closePreview() { document.getElementById('quickPreviewBox').style.display = "none"; activeDateKey = null; renderRecordedDates(); }
+    function addManualRow() { 
+        var date = document.getElementById('datePicker').value;
+        if (!date) return alert("请先选择一个日期");
+        var newRec = { id:Date.now(), date:date, name:"新工人", project:"未分类", days:1 }; db.records.push(newRec);
+        if(!db.settings["新工人"]) db.settings["新工人"] = { wage:420, paid:0, monthlyPaid: {} }; 
+        save(); 
+        refreshAll(); 
+        clickRecDate(date);
+    }
+    function delCurrentDay() { 
+        var d = document.getElementById('datePicker').value;
+        if (!d) return alert("未选择日期");
+        if(confirm("删除 " + d + " 所有记录？")) { db.records = db.records.filter(function(r) { return r.date !== d; });
+        save(); refreshAll(); closePreview();
+        } 
+    }
+    
+    function renderSalary() { 
+        var tbody = document.getElementById('salaryBody');
+        tbody.innerHTML = ""; 
+        var month = document.getElementById('salaryMonthFilter').value;
+        var stats = {};
+        db.records.forEach(function(r) { 
+            if(!stats[r.name]) stats[r.name] = { all:0, mon:0 }; 
+            stats[r.name].all += r.days; 
+            if(month && r.date.startsWith(month)) stats[r.name].mon += r.days; 
+        });
+        var projectNames = {}; 
+        for(var p in db.projectMeta) projectNames[p]=true; 
+        db.records.forEach(function(r) { projectNames[r.project] = true; }); 
+        
+        var rows = [];
+        for(var n in db.settings) if(!stats[n]) stats[n] = { all:0, mon:0 }; 
+        
+        var tDays = 0; 
+        var tMoney = 0;
+        var tPaid = 0; 
+        var tOwe = 0; 
+
+        for(var n in stats) { 
+            if(projectNames[n] || !isNaN(n)) continue;
+            var d = stats[n]; 
+            var s = db.settings[n] || { wage:420, paid:0, monthlyPaid:{} }; 
+            var wage = s.wage;
+            var daysToCalc = month ? d.mon : d.all;
+            var money = Math.round(daysToCalc * wage);
+            var paidAmount = 0;
+            var owe = 0;
+
+            if (month) {
+                paidAmount = s.monthlyPaid[month] || 0;
+            } else {
+                paidAmount = s.paid;
+            }
+            owe = money - paidAmount;
+            
+            if (month) {
+                if (daysToCalc < 0.01 && Math.abs(paidAmount) < 0.01) continue;
+            } else {
+                const hasAnyMonthly = Object.values(s.monthlyPaid || {}).some(v => v > 0);
+                if (daysToCalc < 0.01 && s.paid < 0.01 && !hasAnyMonthly) continue;
+            }
+            
+            tDays += daysToCalc; 
+            tMoney += money;
+            tPaid += paidAmount; 
+            tOwe += owe; 
+            
+            rows.push({name:n, days:daysToCalc, money:money, wage:wage, paid:paidAmount, owe:owe, isMonthly: !!month});
+        } 
+        
+        // --- 核心修复：排名逻辑优化 ---
+        rows.sort(function(a, b) {
+            // 优先按欠付金额从高到低排序 (b.owe - a.owe)
+            // 注意：要处理浮点数精度，用差值判断
+            let diffOwe = b.owe - a.owe;
+            if (Math.abs(diffOwe) > 0.01) return diffOwe;
+            
+            // 如果欠付一样（比如都是0），则按工日从多到少排序
+            return b.days - a.days;
+        });
+        // ------------------------
+
+        rows.forEach(function(r) { 
+            var tr = document.createElement("tr"); 
+            var paidInput = r.isMonthly ? `<input class='mini' value='${r.paid}' onchange='setMonthlyPaid(\"${r.name}\",this.value,\"${month}\")'>` : `<input class='mini' value='${r.paid}' onchange='setPaid(\"${r.name}\",this.value)'>`;
+            
+            tr.innerHTML = `<td style='text-align:left; padding-left:10px;'>${r.name}</td>
+                            <td style='font-weight:bold'>${r.days.toFixed(2)}</td>
+                            <td><input class='mini' value='${r.wage}' onchange='setWage(\"${r.name}\",this.value)'></td>
+                            <td>${r.money}</td>
+                            <td>${paidInput}</td>
+                            <td style='color:${r.owe>0?'red':'green'}'>${r.owe}</td>`; 
+            tbody.appendChild(tr); 
+        });
+        var footHtml = "<tr><td style='padding-left:10px'>合计</td><td>"+tDays.toFixed(2)+"</td><td>-</td><td>"+tMoney+"</td><td>"+tPaid+"</td><td style='color:"+(tOwe>0?'red':'green')+"'>"+tOwe+"</td></tr>"; 
+        document.getElementById('salaryFoot').innerHTML = footHtml;
+    }
+    
+    window.setMonthlyPaid = function(n, v, m) {
+        if (!db.settings[n]) db.settings[n] = { wage: 420, paid: 0, monthlyPaid: {} };
+        if (!db.settings[n].monthlyPaid) db.settings[n].monthlyPaid = {};
+        db.settings[n].monthlyPaid[m] = parseFloat(v) || 0;
+        save(); 
+        renderSalary();
+    };
+
+    window.setPaid = function(n,v) { 
+        if(!db.settings[n]) db.settings[n]={wage:420,paid:0,monthlyPaid:{}};
+        
+        var totalPaid = parseFloat(v) || 0;
+        db.settings[n].paid = totalPaid; 
+
+        var monthMap = {};
+        db.records.forEach(function(r){
+            if(r.name === n) {
+                var m = r.date.substring(0, 7);
+                if(!monthMap[m]) monthMap[m] = 0;
+                monthMap[m] += r.days;
+            }
+        });
+
+        var months = Object.keys(monthMap).sort();
+        db.settings[n].monthlyPaid = {};
+
+        var remainingMoney = totalPaid;
+        var wage = db.settings[n].wage;
+
+        months.forEach(function(m){
+            var days = monthMap[m];
+            var shouldPay = Math.round(days * wage); 
+            
+            if(remainingMoney > 0) {
+                if(remainingMoney >= shouldPay) {
+                    db.settings[n].monthlyPaid[m] = shouldPay;
+                    remainingMoney -= shouldPay;
+                } else {
+                    db.settings[n].monthlyPaid[m] = remainingMoney;
+                    remainingMoney = 0;
+                }
+            } else {
+                db.settings[n].monthlyPaid[m] = 0;
+            }
+        });
+
+        if(remainingMoney > 0 && months.length > 0) {
+            var lastMonth = months[months.length-1];
+            db.settings[n].monthlyPaid[lastMonth] += remainingMoney;
+        }
+
+        save(); 
+        renderSalary(); 
+    };
+    
+    window.setWage = function(n,v) { 
+        if(!db.settings[n]) db.settings[n]={wage:420,paid:0,monthlyPaid:{}};
+        db.settings[n].wage=parseFloat(v) || 0;
+        save();
+        renderSalary(); 
+    }; 
+    
+    function clearSalaryFilter() { document.getElementById('salaryMonthFilter').value=""; renderSalary(); }
+    function renderQuery() { var type = document.getElementById('queryType').value;
+    var res = document.getElementById('queryResult'); res.innerHTML = "";
+    var mIn = document.getElementById('queryMonthInput'); var wBox = document.getElementById('queryWorkerBox');
+    if(type === 'month') { mIn.style.display = 'block'; wBox.style.display = 'none';
+    var m = mIn.value; if(!m) return;
+    var list = db.records.filter(function(r){ return r.date.startsWith(m); });
+    res.innerHTML = "<div>共 " + list.length + " 条记录</div>"; var tbl = document.createElement("table");
+    tbl.innerHTML = "<thead><tr><th>日期</th><th>姓名</th><th>工</th></tr></thead>";
+    list.forEach(function(r){ var tr = document.createElement("tr"); tr.innerHTML = "<td>"+r.date.substring(5)+"</td><td>"+r.name+"</td><td>"+r.days+"</td>"; tbl.appendChild(tr); }); var div = document.createElement("div"); div.className = "table-wrap";
+    div.appendChild(tbl); res.appendChild(div);
+    } else { mIn.style.display = 'none'; wBox.style.display = 'flex'; var name = document.getElementById('queryWorkerSelect').value; var m = document.getElementById('queryWorkerMonth').value;
+    if(!name || !m) return; var list = db.records.filter(function(r){ return r.name===name && r.date.startsWith(m); }); list.sort(function(a,b){ return a.date>b.date?1:-1; });
+    if(list.length===0) { res.innerText = "无记录"; return; } var total = 0; var div = document.createElement("div"); div.className = "table-wrap";
+    var table = document.createElement("table"); table.innerHTML = "<thead><tr><th>日期</th><th>项目</th><th>工</th></tr></thead>"; var tbody = document.createElement("tbody");
+    list.forEach(function(r){ total += r.days; var tr = document.createElement("tr"); tr.innerHTML = "<td>"+r.date.substring(5)+"</td><td>"+r.project+"</td><td>"+r.days+"</td>"; tbody.appendChild(tr); }); table.appendChild(tbody); div.appendChild(table);
+    var w = (db.settings[name] && db.settings[name].wage) || 420; var stat = document.createElement("div"); stat.className = "stat-card";
+    stat.innerHTML = "<div class='stat-item'><span>工时</span><strong>"+total.toFixed(2)+"</strong></div><div class='stat-item'><span>应发</span><strong style='color:red'>¥"+Math.round(total*w)+"</strong></div>"; res.appendChild(stat); res.appendChild(div); } }
+    var curProj = null;
+    function renderProjects() { var tbody = document.getElementById('projectBody'); tbody.innerHTML = ""; var stats = {};
+    db.records.forEach(function(r) { if(!stats[r.project]) stats[r.project] = { labor:0, days:0, freight:0 }; var w = (db.settings[r.name] && db.settings[r.name].wage) || 420; stats[r.project].labor += r.days * w; stats[r.project].days += r.days; });
+    for(var p in db.projectMeta) { if(!stats[p]) stats[p] = { labor:0, days:0, freight:0 }; var logs = db.projectMeta[p].logs || [];
+    logs.forEach(function(l) { if(l.type === '运费') stats[p].freight += l.amount; }); } var totalAll = 0; var pNames = Object.keys(stats).sort();
+    pNames.forEach(function(p) { var d = stats[p]; var subTotal = d.labor + d.freight; totalAll += subTotal; var tr = document.createElement("tr"); tr.innerHTML = "<td><b style='color:#007bff;cursor:pointer'>" + p + "</b></td><td><b>" + d.days.toFixed(2) + "</b></td><td>" + Math.round(d.labor) + "</td><td>" + d.freight + "</td><td><b>" + subTotal + "</b></td><td><button class='btn-sm btn-outline'>明细</button></td>"; tr.cells[0].firstChild.onclick = function() { openMat(p); }; tr.cells[5].firstChild.onclick = function() { openMat(p); }; tbody.appendChild(tr); });
+    document.getElementById('projectFoot').innerHTML = "<tr><td>合计</td><td colspan='4'>" + totalAll + "</td><td>-</td></tr>"; }
+    function openMat(p) { curProj = p;
+    document.getElementById('materialEditor').style.display = "block"; document.getElementById('editProjectName').innerText = p; if(!db.projectMeta[p]) db.projectMeta[p] = { logs:[], incomes:[] }; renderMatLog(); checkLogType();
+    }
+    
+    function addMatLog() { 
+        var date = document.getElementById('logDate').value;
+        var type = document.getElementById('logType').value; 
+        var action = document.getElementById('logAction').value;
+        var val = parseFloat(document.getElementById('logAmount').value); 
+        var driver = document.getElementById('logDriver').value.trim();
+        if(!date || !val || !driver) return alert("日期、数量/金额、司机/材料商必填"); 
+        if(type === '运费') action = 'cost'; 
+        if(!db.projectMeta[curProj].logs) db.projectMeta[curProj].logs = [];
+        db.projectMeta[curProj].logs.push({ id: Date.now(), date: date, type: type, action: action, amount: val, driver: driver });
+        document.getElementById('logAmount').value = ""; 
+        document.getElementById('logDriver').value = "";
+        save(); renderMatLog(); renderProjects(); renderProfits();
+    }
+    function renderMatLog() { var logs = db.projectMeta[curProj].logs || [];
+    logs.sort(function(a,b){ return a.date < b.date ? 1 : -1; }); var tbody = document.getElementById('logListBody'); tbody.innerHTML = "";
+    var sumMap = { '运费':0 }; MATERIALS.forEach(function(m){ sumMap[m]=0; }); logs.forEach(function(l) { 
+        var tr = document.createElement("tr"); 
+        var color = l.action === 'out' ? 'red' : (l.action==='in'?'green':'orange'); 
+        var actName = l.action === 'out' ? '出' : (l.action==='in'?'回':'支出'); 
+        var driverName = l.driver || ''; 
+        tr.innerHTML = "<td>" + l.date.substring(5) + "</td><td>" + l.type + "</td><td style='color:"+color+";font-weight:bold'>" + actName + "</td><td>" + l.amount + "</td><td>" + driverName + "</td><td><button class='btn-sm btn-danger' onclick='delLog("+l.id+")'>×</button></td>"; 
+        tbody.appendChild(tr); 
+        if(l.type === '运费') sumMap['运费'] += l.amount; 
+        else { if(l.action === 'out') sumMap[l.type] += l.amount; if(l.action === 'in') sumMap[l.type] -= l.amount; } 
+    });
+    var sumBox = document.getElementById('matSummary');
+    sumBox.innerHTML = ""; var divFee = document.createElement("div"); divFee.className = "mat-item";
+    divFee.innerHTML = "<b>¥" + sumMap['运费'] + "</b><span>总运费</span>"; sumBox.appendChild(divFee);
+    MATERIALS.forEach(function(m) { if(sumMap[m] !== 0) { var div = document.createElement("div"); div.className = "mat-item"; div.innerHTML = "<b>" + sumMap[m] + "</b><span>" + m + "</span>"; sumBox.appendChild(div); } });
+    }
+    
+    function delLog(id) { if(confirm("删除?")) { db.projectMeta[curProj].logs = db.projectMeta[curProj].logs.filter(function(l){ return l.id !== id; });
+    save(); renderMatLog(); renderProjects(); renderProfits(); } }
+    
+    function closeMatEditor() { document.getElementById('materialEditor').style.display="none"; curProj=null; }
+    function renderProfits() { var div = document.getElementById('profitList'); div.innerHTML = ""; var stats = {};
+    db.records.forEach(function(r) { if(!stats[r.project]) stats[r.project] = { cost:0, income:0 }; var w = (db.settings[r.name] && db.settings[r.name].wage) || 420; stats[r.project].cost += r.days * w; });
+    for(var p in db.projectMeta) { if(!stats[p]) stats[p] = { cost:0, income:0 }; var logs = db.projectMeta[p].logs || [];
+    logs.forEach(function(l) { if(l.type === '运费') stats[p].cost += l.amount; }); var incomes = db.projectMeta[p].incomes || [];
+    incomes.forEach(function(inc) { stats[p].income += inc.amount; }); } var grandInc = 0, grandCost = 0;
+    for(var p in stats) { grandInc += stats[p].income; grandCost += stats[p].cost; } var grandProfit = grandInc - grandCost;
+    var grandRate = grandInc > 0 ? (grandProfit/grandInc*100).toFixed(1) + "%" : "0%";
+    document.getElementById('profitTotalCard').innerHTML = "<div class='profit-total-title'>公司总利润</div><div class='profit-total-num'>¥" + grandProfit + "</div><div class='profit-sub-row'><div class='profit-sub-item'><span>总收入</span><b>¥" + grandInc + "</b></div><div class='profit-sub-item'><span>总支出(人+运)</span><b>¥" + Math.round(grandCost) + "</b></div><div class='profit-sub-item'><span>利润率</span><b>" + grandRate + "</b></div></div>";
+    for(var p in stats) { var d = stats[p]; var profit = d.income - d.cost;
+    var rate = d.income > 0 ? (profit/d.income*100).toFixed(1) + "%" : "0%"; var color = profit >= 0 ? "profit-win" : "profit-loss"; var card = document.createElement("div"); card.className = "card profit-card";
+    card.innerHTML = "<div class='profit-header'><b>" + p + "</b><button class='btn-sm btn-success' onclick='openInc(\""+p+"\")'>＋收入</button></div><div class='profit-row'><span>总收入</span><span class='profit-val'>¥" + d.income + "</span></div><div class='profit-row'><span>总支出(人+运)</span><span class='profit-val'>¥" + Math.round(d.cost) + "</span></div><div class='profit-row'><span>净利润</span><span class='profit-val "+color+"'>¥" + Math.round(profit) + "</span></div><div class='profit-row'><span>利润率</span><span class='profit-val'>"+rate+"</span></div>";
+    div.appendChild(card); } }
+    function openInc(p) { curProj = p; document.getElementById('incomeEditor').style.display = "block"; document.getElementById('incProjName').innerText = p;
+    if(!db.projectMeta[p]) db.projectMeta[p] = { logs:[], incomes:[] }; renderIncList(); }
+    
+    function addIncome() { var type = document.getElementById('incType').value;
+    var qty = parseFloat(document.getElementById('incQty').value); var price = parseFloat(document.getElementById('incPrice').value); if(!qty || !price) return alert("请输入"); if(!db.projectMeta[curProj].incomes) db.projectMeta[curProj].incomes = [];
+    db.projectMeta[curProj].incomes.push({ id: Date.now(), type: type, qty: qty, price: price, amount: qty * price }); document.getElementById('incQty').value = ""; document.getElementById('incPrice').value = "";
+    save(); renderIncList(); renderProfits(); }
+    
+    function renderIncList() { var list = db.projectMeta[curProj].incomes || [];
+    var tbody = document.getElementById('incomeListBody');
+    tbody.innerHTML = ""; list.forEach(function(i) { var tr = document.createElement("tr"); tr.innerHTML = "<td>"+i.type+"</td><td>"+i.qty+"</td><td>"+i.price+"</td><td>"+i.amount+"</td><td><button class='btn-sm btn-danger' onclick='delInc("+i.id+")'>×</button></td>"; tbody.appendChild(tr); });
+    }
+    
+    function delInc(id) { if(confirm("删除?")) { db.projectMeta[curProj].incomes = db.projectMeta[curProj].incomes.filter(function(i){ return i.id !== id; });
+    save(); renderIncList(); renderProfits(); } }
+    
+    function closeIncEditor() { document.getElementById('incomeEditor').style.display="none"; curProj=null; }
+    function switchTab(idx) { var tabs = document.querySelectorAll('.tab'); var contents = document.querySelectorAll('.tab-content');
+    for(var i=0; i<tabs.length; i++) { tabs[i].className = i===idx ? "tab active" : "tab"; contents[i].className = i===idx ? "tab-content active" : "tab-content"; } 
+    if(idx===0) renderRecordedDates(); if(idx===1) { renderSalary(); } if(idx===2) { popWorkers(); renderQuery(); } if(idx===3) renderProjects(); if(idx===4) renderProfits();
+    if(idx===5) { updateCustomerList(); renderLeases(); } }
+
+    function checkLogType() { 
+        var type = document.getElementById('logType').value;
+        var actSel = document.getElementById('logAction');
+        var logAmount = document.getElementById('logAmount');
+        var logDriver = document.getElementById('logDriver');
+        if(type === '运费') { 
+            actSel.value = 'cost'; actSel.style.display = 'none'; logAmount.placeholder = '金额'; logDriver.placeholder = '司机名称';
+        } else { 
+            actSel.value = 'out'; actSel.style.display = 'inline-block'; logAmount.placeholder = '数量'; logDriver.placeholder = '材料商';
+        } 
+    }
+    
+    function cleanGhostProjects() { var activeProjs = {};
+    db.records.forEach(function(r){ activeProjs[r.project] = true; });
+    for (var p in db.projectMeta) { var meta = db.projectMeta[p];
+    var hasLogs = meta.logs && meta.logs.length > 0;
+    var hasIncomes = meta.incomes && meta.incomes.length > 0;
+    if (!activeProjs[p] && !hasLogs && !hasIncomes) { delete db.projectMeta[p]; } } save();
+    }
+    function getActiveWorkers() { var stats = {};
+    db.records.forEach(function(r) { if(!stats[r.name]) stats[r.name] = 0; stats[r.name] += r.days; }); return stats;
+    }
+    function popWorkers() { var select = document.getElementById('queryWorkerSelect'); select.innerHTML = ""; var projectNames = {};
+    for(var p in db.projectMeta) { projectNames[p] = true; } for(var i=0; i<db.records.length; i++) { projectNames[db.records[i].project] = true;
+    } var activeWorkers = getActiveWorkers(); var validNames = []; for(var n in db.settings) { if(projectNames[n]) continue; if(!isNaN(n)) continue;
+    if(n.indexOf("人") > -1) continue; if (activeWorkers[n] || (db.settings[n].wage > 0 && db.settings[n].paid > 0)) { validNames.push(n); } } validNames.sort();
+    validNames.forEach(function(n) { var opt = document.createElement("option"); opt.value = n; opt.innerText = n; select.appendChild(opt); });
+    }
+    function toggleBackup() { var box = document.getElementById('backupModal'); box.style.display = box.style.display === "block" ? "none" : "block"; }
+    function doExport() { 
+        var str = JSON.stringify(db);
+        document.getElementById('backupArea').value = str; 
+        document.getElementById('backupArea').select(); 
+        document.execCommand("copy"); 
+        alert("已复制 (如果复制失败，请手动复制文本框中的内容)");
+    }
+    function doImport() { var str = document.getElementById('backupArea').value;
+    if(!str) return alert("请粘贴");
+    if(confirm("覆盖恢复？")) { try { db = JSON.parse(str); migrateData(); save(); refreshAll(); alert("成功"); document.getElementById('backupModal').style.display="none";
+    } catch(e){alert("数据无效");} } }
+
+    function initLeaseSwipe() {
+        var list = document.getElementById('leaseList');
+        list.addEventListener('touchstart', handleTouchStart);
+        list.addEventListener('touchmove', handleTouchMove);
+        list.addEventListener('touchend', handleTouchEnd);
+    }
+    
+    var xDown = null; var yDown = null; var currentCard = null; var deleteBtnWidth = 80;
+    function handleTouchStart(evt) {
+        xDown = evt.touches[0].clientX; yDown = evt.touches[0].clientY;
+        let target = evt.target;
+        while (target && !target.classList.contains('lease-card-v5-wrap')) { target = target.parentElement; }
+        if (!target) { currentCard = null; return; }
+        currentCard = target.querySelector('.lc5-content');
+        document.querySelectorAll('.lease-card-v5-wrap').forEach(wrap => {
+            const content = wrap.querySelector('.lc5-content');
+            const btn = wrap.querySelector('.lease-delete-btn');
+            if (content && content !== currentCard) { content.style.transform = 'translateX(0px)'; btn.classList.remove('active'); }
+        });
+    }
+
+    function handleTouchMove(evt) {
+        if (!xDown || !yDown || !currentCard) return;
+        var xUp = evt.touches[0].clientX; var yUp = evt.touches[0].clientY;
+        var xDiff = xDown - xUp; var yDiff = yDown - yUp;
+        if (Math.abs(xDiff) > Math.abs(yDiff) && Math.abs(xDiff) > 10) {
+            evt.preventDefault();
+            if (xDiff > 0) { 
+                let drag = Math.min(xDiff, deleteBtnWidth);
+                currentCard.style.transform = `translateX(-${drag}px)`;
+            } else {
+                const btn = currentCard.parentElement.querySelector('.lease-delete-btn');
+                let currentPos = parseFloat(currentCard.style.transform.replace('translateX(', '').replace('px)', '')) || 0;
+                let newPos = Math.min(0, currentPos + (xUp - xDown));
+                currentCard.style.transform = `translateX(-${deleteBtnWidth - Math.abs(currentPos + (xUp - xDown))}px)`;
+                if (newPos === 0) { btn.classList.remove('active'); }
+            }
+        }
+    }
+
+    function handleTouchEnd(evt) {
+        if (!currentCard) return;
+        const finalX = xDown - evt.changedTouches[0].clientX;
+        const btn = currentCard.parentElement.querySelector('.lease-delete-btn');
+        const currentPos = parseFloat(currentCard.style.transform.replace('translateX(', '').replace('px)', '')) || 0;
+        if (currentPos < -deleteBtnWidth / 2) {
+            currentCard.style.transform = `translateX(-${deleteBtnWidth}px)`;
+            btn.classList.add('active');
+        } else {
+            currentCard.style.transform = 'translateX(0px)';
+            btn.classList.remove('active');
+        }
+        xDown = null; yDown = null; currentCard = null;
+    }
+
+    function toggleAddLease() {
+        var box = document.getElementById('addLeaseBox');
+        if(box.style.display === 'block') { box.style.display = 'none'; } else { box.style.display = 'block'; }
+    }
+    
+    function updateLeaseSpec() { 
+        var cat = document.getElementById('leaseCat').value;
+        var specSel = document.getElementById('leaseSpec'); var specMan = document.getElementById('leaseSpecManual'); 
+        if(cat === '其他') { specSel.style.display = 'none'; specMan.style.display = 'block'; } 
+        else { specSel.style.display = 'block'; specMan.style.display = 'none'; specSel.innerHTML = "";
+        var opts = []; if(cat==='钢管') opts = ['6米','5米','4米','3米','2米','1米'];
+        else if(cat==='扣件') opts = ['十字扣','活动扣','直扣']; else if(cat==='铁网') opts = ['常规'];
+        opts.forEach(function(o){ var op = document.createElement('option'); op.value=o; op.innerText=o; specSel.appendChild(op); });
+        } 
+    }
+    
+    function getLeaseStock(cust) { 
+        var stock = {};
+        db.leases.forEach(function(l) { 
+            if (l.customer !== cust) return; 
+            var key = l.category + "-" + l.spec; 
+            if (!stock[key]) stock[key] = 0; 
+            if (l.action === 'out') stock[key] += l.qty; 
+            if (l.action === 'in') stock[key] -= l.qty; 
+        });
+        return stock; 
+    }
+
+    function addLeaseRecord() { 
+        var cust = document.getElementById('leaseCustomer').value;
+        var date = document.getElementById('leaseDate').value; 
+        var action = 'out'; 
+        var cat = document.getElementById('leaseCat').value; var spec = cat==='其他' ? document.getElementById('leaseSpecManual').value : document.getElementById('leaseSpec').value;
+        var qty = parseFloat(document.getElementById('leaseQty').value); var price = parseFloat(document.getElementById('leasePrice').value);
+        if(!cust || !date || !qty || !price) return alert("请完善信息");
+        db.leases.push({ id: Date.now(), customer: cust, date: date, action: action, category: cat, spec: spec, qty: qty, price: price });
+        document.getElementById('leaseQty').value = ""; 
+        save(); toggleAddLease(); updateCustomerList(); renderLeases(); 
+    }
+
+    function updateCustomerList() { 
+        var list = document.getElementById('customerList');
+        var filter = document.getElementById('leaseFilterCust'); var currentFilter = filter.value; 
+        var custs = {}; db.leases.forEach(function(l){ custs[l.customer] = true; }); 
+        list.innerHTML = "";
+        filter.innerHTML = "<option value=''>选择客户...</option>"; 
+        for(var c in custs) { 
+            var opt1 = document.createElement('option');
+            opt1.value = c; list.appendChild(opt1);
+            var opt2 = document.createElement('option'); opt2.value = c; opt2.innerText = c; filter.appendChild(opt2);
+        } 
+        filter.value = currentFilter;
+    }
+
+    function renderLeases() { 
+        var div = document.getElementById('leaseList');
+        div.innerHTML = ""; var filter = document.getElementById('leaseFilterCust').value;
+        var summaryBox = document.getElementById('custSummaryBox');
+        if (filter) {
+            summaryBox.style.display = 'block';
+            var stock = getLeaseStock(filter);
+            var html = "";
+            for(var k in stock) {
+                if(Math.abs(stock[k]) > 0.001) html += `<span class='summary-tag'>${k}: ${parseFloat(stock[k].toFixed(2))}</span>`;
+            }
+            document.getElementById('custSummaryContent').innerHTML = html || "无欠款";
+        } else {
+            summaryBox.style.display = 'none';
+        }
+
+        var list = db.leases.filter(function(l){ 
+            if (l.action !== 'out') return false; 
+            return filter ? l.customer === filter : true; 
+        });
+        list.sort(function(a,b){ return a.date < b.date ? 1 : -1; });
+        if(list.length === 0) {
+            div.innerHTML = "<div style='text-align:center; color:#999; margin-top:30px;'>暂无租出记录</div>";
+            return;
+        }
+
+        list.forEach(function(l) { 
+            var linkedReturns = db.leases.filter(r => r.parentId === l.id).reduce((sum, r) => sum + r.qty, 0);
+            var pending = l.qty - linkedReturns;
+            var pendingText = pending > 0.001 ? "待还: " + parseFloat(pending.toFixed(2)) : "已还清";
+
+            var wrap = document.createElement('div');
+            wrap.className = 'lease-card-v5-wrap';
+            wrap.innerHTML = `
+                <button class='lease-delete-btn' onclick='deleteLeaseRecord(${l.id})'>删除</button>
+                <div class='lease-card-v5 lc5-content' onclick='openDetailModal(${JSON.stringify(l).replace(/'/g, "\\'")})'>
+                    <div class='lc5-header'>
+                       <span>${l.category} (${l.spec})</span>
+                        <span class='lc5-date'>${l.date}</span>
+                    </div>
+                     <div class='lc5-row'>
+                        <span>客户: <b>${l.customer}</b></span>
+                       <span class='txt-rent-red'>租出: ${l.qty}</span>
+                    </div>
+                    <div class='lc5-row'>
+                        <span style='color:#ccc; font-size:12px;'>单价: ¥${l.price}</span>
+                        <span class='txt-pending-gray'>${pendingText}</span>
+                    </div>
+                    <div style='position:absolute; right:12px; bottom:12px; font-size:12px; color:#ddd;'> > </div>
+                </div>
+            `;
+            div.appendChild(wrap);
+        });
+    }
+
+    function deleteLeaseRecord(id) {
+        if (!confirm("⚠️ 警告: 确定删除这条租出记录及其所有关联的退货记录吗？")) return;
+        db.leases = db.leases.filter(function(l) { return l.id !== id && l.parentId !== id; });
+        save(); updateCustomerList(); renderLeases();
+        if (currentLeaseItem && currentLeaseItem.id === id) { closeDetailModal(); }
+        alert("删除成功！");
+    }
+
+    function openDetailModal(item) {
+        currentLeaseItem = item;
+        document.getElementById('detailOverlay').style.display = 'flex';
+        document.getElementById('dtlTitle').innerText = item.customer + " - " + item.category + "(" + item.spec + ")";
+        refreshDetailData();
+    }
+    
+    function refreshDetailData() {
+        if (!currentLeaseItem) return;
+        var linkedReturns = db.leases.filter(r => r.parentId === currentLeaseItem.id).reduce((sum, r) => sum + r.qty, 0);
+        var pending = currentLeaseItem.qty - linkedReturns;
+        document.getElementById('dtlPending').innerText = parseFloat(pending.toFixed(2));
+        renderReturnHistory();
+    }
+
+    function closeDetailModal() {
+        document.getElementById('detailOverlay').style.display = 'none';
+        currentLeaseItem = null;
+    }
+
+    function renderReturnHistory() {
+        var div = document.getElementById('returnHistoryList');
+        div.innerHTML = "";
+        var returns = db.leases.filter(function(l){ return l.parentId === currentLeaseItem.id; });
+        returns.sort(function(a,b){ return a.date < b.date ? 1 : -1; });
+        if(returns.length === 0) {
+            div.innerHTML = "<div style='text-align:center; color:#999; padding:10px;'>本单暂无退回</div>";
+        } else {
+            returns.forEach(function(r){
+                var row = document.createElement('div');
+                row.className = 'hist-item';
+                row.innerHTML = `<div><div style='font-weight:bold;'>${r.date}</div></div><div style='display:flex; align-items:center; gap:10px;'><span style='color:#28a745; font-weight:bold;'>-${r.qty}</span><button class='btn-sm btn-danger' style='padding:4px 8px; font-size:11px;' onclick='delLeaseAndRefresh(${r.id})'>删除</button></div>`;
+                div.appendChild(row);
+            });
+        }
+    }
+
+    function submitReturn() {
+        if(!currentLeaseItem) return;
+        var rDate = document.getElementById('newRetDate').value;
+        var rQty = parseFloat(document.getElementById('newRetQty').value);
+        if(!rDate || !rQty || rQty <= 0) return alert("请输入正确的数量和日期");
+        var linkedReturns = db.leases.filter(r => r.parentId === currentLeaseItem.id).reduce((sum, r) => sum + r.qty, 0);
+        var pending = currentLeaseItem.qty - linkedReturns;
+        if(rQty > pending + 0.001) { 
+             if(!confirm("⚠️ 警告：退回数量 ("+rQty+") 大于 本单剩余 ("+parseFloat(pending.toFixed(2))+")！\n\n确定要继续吗？(本单将变成负数)")) return;
+        }
+        db.leases.push({ id: Date.now(), parentId: currentLeaseItem.id, customer: currentLeaseItem.customer, date: rDate, action: 'in', category: currentLeaseItem.category, spec: currentLeaseItem.spec, qty: rQty, price: currentLeaseItem.price });
+        save(); document.getElementById('newRetQty').value = ""; alert("退货成功！"); refreshDetailData(); renderLeases(); 
+    }
+
+    function delLeaseAndRefresh(id) {
+        if(confirm("确定删除这条退货记录吗？")) {
+            db.leases = db.leases.filter(function(l){ return l.id !== id; });
+            save(); refreshDetailData(); renderLeases();
+        }
+    }
+    
+    function renderBillPreview() { var cust = document.getElementById('leaseFilterCust').value;
+    if(!cust) return alert("请先在下拉框选择一个客户！"); document.getElementById('billPreview').style.display = 'block'; document.getElementById('billTitle').innerText = "租赁对账单 - " + cust; document.getElementById('billMeta').innerText = "生成日期: " + new Date().toLocaleDateString();
+    var list = db.leases.filter(function(l){ return l.customer === cust; }); list.sort(function(a,b){ return a.date > b.date ? 1 : -1; });
+    var tbody = document.getElementById('billBody'); tbody.innerHTML = ""; var totalAmount = 0; var today = new Date();
+    list.forEach(function(l) { var d1 = new Date(l.date); var days = Math.floor((today - d1) / (1000 * 60 * 60 * 24)); if(days < 0) days = 0; var itemTotal = l.qty * l.price * days; if(l.action === 'in') itemTotal = -itemTotal; totalAmount += itemTotal; var row = "<tr><td style='border:1px solid #000;padding:5px;'>"+l.date+"</td><td style='border:1px solid #000;padding:5px;color:"+(l.action==='out'?'red':'green')+"'>"+(l.action==='out'?'租出':'退回')+"</td><td style='border:1px solid #000;padding:5px;'>"+l.category+"-"+l.spec+"</td><td style='border:1px solid #000;padding:5px;'>"+l.qty+"</td><td style='border:1px solid #000;padding:5px;'>"+l.price+"</td><td style='border:1px solid #000;padding:5px;'>"+days+"天(至今)</td><td style='border:1px solid #000;padding:5px;'>"+Math.round(itemTotal)+"</td></tr>"; tbody.innerHTML += row; });
+    document.getElementById('billTotal').innerText = "当前应结总额: ¥" + Math.round(totalAmount); var stock = getLeaseStock(cust); var stockBody = document.getElementById('billStockBody'); stockBody.innerHTML = "";
+    for(var k in stock) { if(Math.abs(stock[k]) > 0.001) { stockBody.innerHTML += "<tr><td style='border:1px solid #000;padding:5px;'>"+k+"</td><td style='border:1px solid #000;padding:5px;font-weight:bold;'>"+parseFloat(stock[k].toFixed(2))+"</td></tr>";
+    } } }
+    function closeBill() { document.getElementById('billPreview').style.display = 'none'; }
+</script>
+</body>
+</html>
